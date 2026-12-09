@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NeuroScreen – Multi-Modal Parkinson’s Screening</title>
+<meta name="claude:search" content="Front end of a student project (CSM-B13) for early Parkinson’s disease screening. Record a sustained voice sample, draw a spiral, and add gait, tremor and face inputs to get a combined risk score with explanations and history. Clean clinical look with a live waveform and a risk dial.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#eef2f1;--panel:#fbfdfc;--ink:#10282f;--mute:#5b7077;--line:#cfdad9;--brand:#0e6b73;--low:#2f8f5b;--mid:#d39b12;--high:#c4452f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1a1e;--panel:#14262b;--ink:#e4efee;--mute:#8fa9ad;--line:#27403f;--brand:#4fc3c9;--low:#4cc384;--mid:#e6b52e;--high:#ee7762}}
+:root[data-theme="dark"]{--bg:#0d1a1e;--panel:#14262b;--ink:#e4efee;--mute:#8fa9ad;--line:#27403f;--brand:#4fc3c9;--low:#4cc384;--mid:#e6b52e;--high:#ee7762}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;margin:0;line-height:1.15}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 18px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.logo{font:700 22px Fraunces,serif;color:var(--brand)}
+.sub{color:var(--mute);font-size:14px}
+.hero{padding:30px 0 10px}
+.hero h1{font-size:clamp(28px,5vw,46px);max-width:17ch}
+.hero p{max-width:60ch;color:var(--mute)}
+.notice{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--mid);padding:10px 14px;border-radius:6px;font-size:14px;margin:16px 0}
+nav{display:flex;gap:6px;overflow-x:auto;margin:18px 0 14px;padding-bottom:4px}
+nav button{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:9px 14px;border-radius:999px;font:500 14px inherit;font-family:inherit;cursor:pointer}
+nav button[aria-selected=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
+nav button .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--line);margin-right:7px}
+nav button.done .dot{background:var(--low)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:18px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px}
+.card h2{font-size:22px;margin-bottom:4px}
+.card p{margin:6px 0 14px;color:var(--mute)}
+canvas{width:100%;background:var(--bg);border:1px dashed var(--line);border-radius:8px;display:block;touch-action:none}
+.btn{background:var(--brand);color:#fff;border:0;padding:11px 18px;border-radius:8px;font:600 15px "Instrument Sans",sans-serif;cursor:pointer}
+.btn.alt{background:transparent;color:var(--brand);border:1px solid var(--brand)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
+.m{border-top:2px solid var(--line);padding-top:6px;font-size:13px;color:var(--mute)}
+.m b{display:block;font:600 22px Fraunces,serif;color:var(--ink)}
+.tag{font-size:12px;color:var(--mute);border:1px solid var(--line);padding:2px 8px;border-radius:999px}
+#gauge{width:100%;max-width:300px;display:block;margin:0 auto}
+.band{font:700 26px Fraunces,serif;text-align:center}
+.bar{display:grid;grid-template-columns:110px 1fr 40px;gap:8px;align-items:center;font-size:14px;margin:8px 0}
+.bar i{display:block;height:10px;background:var(--brand);border-radius:5px;min-width:2px}
+.bar span:last-child{text-align:right;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}
+.sec{margin-top:18px}
+ul{padding-left:20px;margin:6px 0}
+input[type=file]{width:100%;padding:18px;border:1px dashed var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+video{width:100%;border-radius:8px;background:#000;max-height:260px}
+.hide{display:none}
+footer{margin-top:30px;color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><div class="logo">NeuroScreen</div><div class="sub">Batch CSM-B13 · CSE (AI &amp; ML) · VVIT</div></div>
+  <button class="btn alt" id="theme" type="button">Switch theme</button>
+</header>
+
+<section class="hero">
+  <h1>Check for early signs of Parkinson’s in a few minutes</h1>
+  <p>Give a voice sample, draw a spiral, and add gait, tremor and face inputs. Each test adds to one combined risk score you can discuss with a neurologist.</p>
+  <div class="notice"><strong>Screening only.</strong> This tool estimates risk. It cannot diagnose Parkinson’s disease or advise on medication. Voice and spiral metrics run in your browser; the other tests show demo estimates until the trained models are connected.</div>
+</section>
+
+<nav role="tablist" id="tabs"></nav>
+
+<div class="grid">
+  <main id="stage"></main>
+  <aside class="card" aria-live="polite">
+    <h2>Combined risk</h2>
+    <svg id="gauge" viewBox="0 0 200 118" role="img" aria-label="Risk dial">
+      <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="var(--line)" stroke-width="16" stroke-linecap="round"/>
+      <path id="arc" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="var(--brand)" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 252"/>
+      <text id="gnum" x="100" y="94" text-anchor="middle" font-family="Fraunces,serif" font-size="38" font-weight="700" fill="var(--ink)">–</text>
+    </svg>
+    <div class="band" id="band">No tests yet</div>
+    <p class="sub" id="bandnote" style="text-align:center">Complete at least one test.</p>
+    <div class="sec"><h3 style="font-size:17px">What drove this score</h3><div id="xai"><p class="sub">Appears after your first test.</p></div></div>
+  </aside>
+</div>
+
+<div class="card sec">
+  <h2>Recommendations</h2>
+  <ul id="recs"><li>Complete a test to see tailored suggestions.</li></ul>
+</div>
+
+<div class="card sec">
+  <div class="row" style="justify-content:space-between;margin:0"><h2>Prediction history</h2><button class="btn alt" id="clear" type="button">Clear history</button></div>
+  <table><thead><tr><th>Date</th><th>Tests used</th><th>Score</th><th>Band</th></tr></thead><tbody id="hist"></tbody></table>
+  <p class="sub" id="histEmpty">No saved results yet. Press “Save result” after testing.</p>
+  <div class="row"><button class="btn" id="save" type="button" disabled>Save result</button><button class="btn alt" id="reset" type="button">Start over</button></div>
+</div>
+<footer>Planned back end: Python API (FastAPI) serving the voice transformer, handwriting CNN, gait and tremor models, a face-expression model, and a stacking ensemble. Replace <code>demoScore()</code> and the weights in <code>WEIGHTS</code> with real API calls.</footer>
+</div>
+
+<script>
+const MODS=[
+ {id:'voice',name:'Voice',w:.35},{id:'hand',name:'Handwriting',w:.25},
+ {id:'gait',name:'Gait',w:.15},{id:'tremor',name:'Tremor',w:.15},{id:'face',name:'Face',w:.10}];
+const WEIGHTS=Object.fromEntries(MODS.map(m=>[m.id,m.w]));
+const S={scores:{},detail:{}};
+const $=s=>document.querySelector(s), stage=$('#stage');
+let cur='voice';
+const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
+
+function drawTabs(){
+ $('#tabs').innerHTML=MODS.map(m=>`<button role="tab" data-id="${m.id}" aria-selected="${m.id===cur}" class="${m.id in S.scores?'done':''}"><span class="dot"></span>${m.name}</button>`).join('');
+ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{cur=b.dataset.id;render()});
+}
+function render(){drawTabs();({voice:vView,hand:hView,gait:fileView,tremor:fileView,face:faceView})[cur]();updateResult()}
+
+/* ---------- Voice ---------- */
+function vView(){
+ stage.innerHTML=`<div class="card"><h2>Voice test</h2><p>Hold a steady “aaah” for 5 seconds at a comfortable volume, about 20 cm from the microphone.</p>
+ <canvas id="wave" width="640" height="160"></canvas>
+ <div class="row"><button class="btn" id="rec" type="button">Start recording</button><span class="tag" id="vstat">Ready</span></div>
+ <div class="metrics" id="vm"></div></div>`;
+ if(S.detail.voice)showV(S.detail.voice);
+ $('#rec').onclick=recordVoice;
+}
+function showV(d){$('#vm').innerHTML=`<div class="m"><b>${d.f0.toFixed(0)} Hz</b>Average pitch</div><div class="m"><b>${(d.jit*100).toFixed(2)}%</b>Jitter (pitch wobble)</div><div class="m"><b>${(d.shim*100).toFixed(2)}%</b>Shimmer (loudness wobble)</div><div class="m"><b>${d.voiced}%</b>Voiced frames</div>`}
+async function recordVoice(){
+ const btn=$('#rec'),st=$('#vstat'),cv=$('#wave'),g=cv.getContext('2d');
+ let stream;
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+ catch(e){st.textContent='Microphone blocked. Allow access in your browser and try again.';return}
+ btn.disabled=true;
+ const ac=new (window.AudioContext||window.webkitAudioContext)(),src=ac.createMediaStreamSource(stream),an=ac.createAnalyser();
+ an.fftSize=2048;src.connect(an);const buf=new Float32Array(an.fftSize),per=[],amp=[];
+ const t0=performance.now();let n=0;
+ (function loop(){
+  const el=(performance.now()-t0)/1000;
+  if(el>=5){finish();return}
+  st.textContent=`Recording… ${(5-el).toFixed(0)}s left`;
+  an.getFloatTimeDomainData(buf);
+  let rms=Math.sqrt(buf.reduce((a,v)=>a+v*v,0)/buf.length);
+  g.clearRect(0,0,cv.width,cv.height);g.strokeStyle=getComputedStyle(document.body).getPropertyValue('--brand')||'#0e6b73';g.beginPath();
+  for(let i=0;i<buf.length;i+=4){const x=i/buf.length*cv.width,y=80+buf[i]*70;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+  if(rms>.01){ // autocorrelation pitch, 70–400 Hz
+   const lo=Math.floor(ac.sampleRate/400),hi=Math.floor(ac.sampleRate/70);let best=0,lag=0;
+   for(let L=lo;L<hi;L++){let s=0;for(let i=0;i<buf.length-L;i+=2)s+=buf[i]*buf[i+L];if(s>best){best=s;lag=L}}
+   let e=0;for(let i=0;i<buf.length;i+=2)e+=buf[i]*buf[i];
+   if(lag&&best/e>.45){per.push(lag/ac.sampleRate);amp.push(rms)}
+  }
+  n++;requestAnimationFrame(loop);
+ })();
+ function finish(){
+  stream.getTracks().forEach(t=>t.stop());ac.close();btn.disabled=false;
+  if(per.length<20){st.textContent='Voice too faint or unclear. Move closer and try again.';return}
+  const md=a=>a.reduce((x,y)=>x+y,0)/a.length,dif=a=>md(a.slice(1).map((v,i)=>Math.abs(v-a[i])));
+  const d={f0:1/md(per),jit:dif(per)/md(per),shim:dif(amp)/md(amp),voiced:Math.round(per.length/n*100)};
+  S.detail.voice=d;
+  // heuristic mapping until the transformer model is connected
+  S.scores.voice=clamp(d.jit/.02*45+d.shim/.12*40+(d.voiced<60?15:0));
+  st.textContent='Done. Re-record any time.';showV(d);render2();
+ }
+}
+function render2(){drawTabs();updateResult()}
+
+/* ---------- Handwriting (spiral) ---------- */
+function hView(){
+ stage.innerHTML=`<div class="card"><h2>Spiral drawing</h2><p>Trace the grey spiral from the centre outwards with your finger, mouse or pen. Draw at your normal speed.</p>
+ <canvas id="sp" width="520" height="420"></canvas>
+ <div class="row"><button class="btn alt" id="spclr" type="button">Clear</button><button class="btn" id="spdone" type="button">Analyse drawing</button><span class="tag" id="hstat">Waiting for drawing</span></div>
+ <div class="metrics" id="hm"></div></div>`;
+ const cv=$('#sp'),g=cv.getContext('2d');let pts=[],down=false;
+ const ink=()=>getComputedStyle(document.body).color;
+ function guide(){g.clearRect(0,0,520,420);g.strokeStyle='#9aa9ab55';g.lineWidth=8;g.beginPath();
+  for(let t=0;t<6*Math.PI;t+=.05){const r=6+t*10,x=260+r*Math.cos(t),y=210+r*Math.sin(t);t?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();g.lineWidth=2.5;g.strokeStyle=ink()}
+ guide();
+ const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height,performance.now()]};
+ cv.onpointerdown=e=>{down=true;cv.setPointerCapture(e.pointerId);const p=pos(e);pts.push(p);g.beginPath();g.moveTo(p[0],p[1])};
+ cv.onpointermove=e=>{if(!down)return;const p=pos(e);pts.push(p);g.lineTo(p[0],p[1]);g.stroke()};
+ cv.onpointerup=()=>down=false;
+ $('#spclr').onclick=()=>{pts=[];guide();$('#hm').innerHTML=''};
+ $('#spdone').onclick=()=>{
+  if(pts.length<40){$('#hstat').textContent='Draw a longer spiral first.';return}
+  let rough=0,len=0,sp=[];
+  for(let i=2;i<pts.length;i++){const ax=pts[i][0]-2*pts[i-1][0]+pts[i-2][0],ay=pts[i][1]-2*pts[i-1][1]+pts[i-2][1];rough+=Math.hypot(ax,ay);
+   const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]),dt=Math.max(1,pts[i][2]-pts[i-1][2]);len+=d;sp.push(d/dt)}
+  const m=sp.reduce((a,b)=>a+b,0)/sp.length,sd=Math.sqrt(sp.reduce((a,b)=>a+(b-m)**2,0)/sp.length);
+  const jag=rough/len,cv2=sd/m;
+  S.detail.hand={jag,cv:cv2};S.scores.hand=clamp(jag/.5*50+cv2/1.5*50);
+  $('#hstat').textContent='Analysed';
+  $('#hm').innerHTML=`<div class="m"><b>${jag.toFixed(2)}</b>Line roughness</div><div class="m"><b>${cv2.toFixed(2)}</b>Speed variation</div>`;render2();
+ };
+}
+
+/* ---------- Gait / Tremor / Face (demo until models connect) ---------- */
+function demoScore(file){let h=0;for(const c of file.name+file.size)h=(h*31+c.charCodeAt(0))%1000;return 20+h%55}
+const COPY={gait:['Gait test','Upload a walking sensor file (.txt or .csv, as in the PhysioNet gait set).','.txt,.csv'],
+            tremor:['Hand tremor test','Upload an accelerometer file (.csv, as in the ALAMEDA tremor set).','.csv']};
+function fileView(){
+ const [t,d,acc]=COPY[cur];
+ stage.innerHTML=`<div class="card"><h2>${t}</h2><p>${d}</p><input type="file" id="f" accept="${acc}" aria-label="${t} file">
+ <div class="row"><span class="tag">Demo estimate · model not connected yet</span></div><div class="metrics" id="fm"></div></div>`;
+ $('#f').onchange=e=>{const f=e.target.files[0];if(!f)return;S.scores[cur]=demoScore(f);S.detail[cur]={file:f.name};
+  $('#fm').innerHTML=`<div class="m"><b>${f.name.slice(0,18)}</b>File received</div><div class="m"><b>${S.scores[cur]}</b>Demo score</div>`;render2()};
+ if(S.detail[cur])$('#fm').innerHTML=`<div class="m"><b>${S.detail[cur].file.slice(0,18)}</b>File received</div><div class="m"><b>${S.scores[cur]}</b>Demo score</div>`;
+}
+function faceView(){
+ stage.innerHTML=`<div class="card"><h2>Facial expression</h2><p>Use a front-facing photo with a relaxed, neutral face in good light.</p>
+ <input type="file" id="f" accept="image/*" aria-label="Face photo"><div class="row"><span class="tag">Demo estimate · model not connected yet</span></div>
+ <div class="metrics" id="fm"></div></div>`;
+ $('#f').onchange=e=>{const f=e.target.files[0];if(!f)return;S.scores.face=demoScore(f);S.detail.face={file:f.name};
+  $('#fm').innerHTML=`<div class="m"><b>${f.name.slice(0,18)}</b>Photo received</div><div class="m"><b>${S.scores.face}</b>Demo score</div>`;render2()};
+}
+
+/* ---------- Ensemble + explanation ---------- */
+function combined(){
+ const ids=Object.keys(S.scores);if(!ids.length)return null;
+ const tw=ids.reduce((a,i)=>a+WEIGHTS[i],0);
+ return{score:Math.round(ids.reduce((a,i)=>a+S.scores[i]*WEIGHTS[i],0)/tw),ids,tw};
+}
+const band=s=>s<35?['Low risk','var(--low)','No strong signs in these tests.']:s<65?['Moderate risk','var(--mid)','Some signs worth watching. Consider a check-up.']:['Elevated risk','var(--high)','Several signs found. Please see a neurologist.'];
+function updateResult(){
+ const c=combined();
+ $('#save').disabled=!c;
+ if(!c){return}
+ const [b,col,note]=band(c.score);
+ $('#arc').setAttribute('stroke-dasharray',`${c.score/100*251} 252`);$('#arc').setAttribute('stroke',col);
+ $('#gnum').textContent=c.score;$('#band').textContent=b;$('#band').style.color=col;$('#bandnote').textContent=note;
+ $('#xai').innerHTML=c.ids.map(i=>{const share=Math.round(S.scores[i]*WEIGHTS[i]/c.tw);const nm=MODS.find(m=>m.id===i).name;
+  return `<div class="bar"><span>${nm}</span><span><i style="width:${S.scores[i]}%"></i></span><span>${Math.round(S.scores[i])}</span></div>`}).join('')+
+  `<p class="sub">Bars show each test’s score (0–100). Voice and spiral scores come from measured features; weights: ${MODS.map(m=>m.name+' '+Math.round(m.w*100)+'%').join(', ')}.</p>`;
+ const r=[];
+ if(c.score>=35)r.push('Book a visit with a neurologist and bring these results.');
+ if(S.detail.voice&&S.scores.voice>50)r.push('Your voice shows more pitch or loudness wobble than typical. Repeat the test in a quiet room to confirm.');
+ if(S.scores.hand>50)r.push('Your spiral was uneven. Retry with your arm resting on a table.');
+ r.push('Stay active: walking, balance and stretching exercises help mobility.','Sleep well and keep a regular routine.','Repeat the screening every few months to track changes.');
+ $('#recs').innerHTML=r.map(x=>`<li>${x}</li>`).join('');
+}
+
+/* ---------- History ---------- */
+function load(){try{return JSON.parse(localStorage.getItem('ns_hist')||'[]')}catch(e){return[]}}
+function store(a){try{localStorage.setItem('ns_hist',JSON.stringify(a))}catch(e){}}
+let hist=load();
+function drawHist(){
+ $('#hist').innerHTML=hist.map(h=>`<tr><td>${h.d}</td><td>${h.t}</td><td>${h.s}</td><td>${h.b}</td></tr>`).join('');
+ $('#histEmpty').style.display=hist.length?'none':'block';
+}
+$('#save').onclick=()=>{const c=combined();if(!c)return;
+ hist.unshift({d:new Date().toLocaleString(),t:c.ids.map(i=>MODS.find(m=>m.id===i).name).join(', '),s:c.score,b:band(c.score)[0]});
+ hist=hist.slice(0,20);store(hist);drawHist()};
+$('#clear').onclick=()=>{hist=[];store(hist);drawHist()};
+$('#reset').onclick=()=>{S.scores={};S.detail={};$('#arc').setAttribute('stroke-dasharray','0 252');$('#gnum').textContent='–';$('#band').textContent='No tests yet';$('#band').style.color='';$('#bandnote').textContent='Complete at least one test.';
+ $('#xai').innerHTML='<p class="sub">Appears after your first test.</p>';$('#recs').innerHTML='<li>Complete a test to see tailored suggestions.</li>';$('#save').disabled=true;render()};
+$('#theme').onclick=()=>{const d=document.documentElement,dark=getComputedStyle(d).getPropertyValue('--bg').trim()==='#0d1a1e';d.setAttribute('data-theme',dark?'light':'dark')};
+drawHist();render();
+</script>
+</body>
+</html>
