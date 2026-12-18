@@ -1,0 +1,5 @@
+# Optional dependencies for the M3 transformer and M4 transfer-learning modules.
+torch
+torchvision
+transformers
+timm
